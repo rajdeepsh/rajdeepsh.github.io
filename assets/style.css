@@ -64,9 +64,16 @@ body { background: transparent; }
 .pixel-field { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
 
 /* Hero */
-.hero { text-align: center; padding: 56px 0 12px; position: relative; z-index: 1; }
+.hero { text-align: center; padding: 36px 0 12px; position: relative; z-index: 1; }
+.photo { display: block; width: 150px; height: 150px; margin: 0 auto 14px; object-fit: cover; }
 .name { font-family: "Fraunces", Georgia, serif; font-weight: 500; font-size: clamp(48px, 9vw, 76px); line-height: 1.05; margin: 0 0 10px; letter-spacing: -0.01em; }
 .name .dot { color: var(--a2, var(--a1)); }
+/* Typing effect on the name (site.js). Untyped letters keep their space so the name doesn't shift. */
+.name .ch-hide { visibility: hidden; }
+.name .cursor { display: inline-block; width: .07em; height: .8em; margin-left: .05em; vertical-align: -0.04em; background: var(--a2, var(--a1)); animation: blink 1.06s steps(1) infinite; }
+.name .cursor.typing { animation: none; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .name .cursor { animation: none; } }
 .tagline { font-size: 17px; margin: 0; }
 .subline { font-size: 13px; color: var(--mut); margin: 6px 0 0; }
 
@@ -88,6 +95,20 @@ body { background: transparent; }
 .hl b { color: var(--fg); font-weight: 500; }
 .ic { width: 20px; height: 20px; color: var(--a2, var(--a1)); display: block; }
 .note { color: var(--mut); margin: 0 0 8px; }
+/* Rotating student quotes in the teaching card (site.js cycles them). All quotes share one grid cell,
+   so the box is as tall as the longest quote and nothing jumps when they change. */
+.quotes-rot { position: relative; border-top: 1px solid var(--line); margin: 0 0 12px; padding: 12px 0 0 28px; }
+.qmark { position: absolute; left: 0; top: 4px; font-family: "Fraunces", Georgia, serif; font-size: 34px; line-height: 1; color: var(--a2, var(--a1)); }
+.qstack { display: grid; }
+.quote { grid-area: 1 / 1; margin: 0; opacity: 0; transform: translateY(6px); transition: opacity .6s ease, transform .6s ease; visibility: hidden; }
+.quote.on { opacity: 1; transform: none; visibility: visible; }
+.quote blockquote { margin: 0; color: var(--fg); line-height: 1.6; }
+.quote figcaption { color: var(--mut); font-size: 11px; margin-top: 4px; }
+.qdots { display: flex; gap: 6px; margin-top: 10px; }
+.qdot { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 0; background: var(--line); cursor: pointer; }
+.qdot.on { background: var(--a2, var(--a1)); }
+.qdot:hover { background: var(--mut); }
+@media (prefers-reduced-motion: reduce) { .quote { transition: none; transform: none; } }
 .more { margin-top: auto; padding-top: 4px; }
 
 /* Sections on inner pages */

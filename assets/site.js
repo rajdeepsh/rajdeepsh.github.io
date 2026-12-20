@@ -75,6 +75,77 @@
     el.href = "mailto:" + el.getAttribute("data-u") + "@" + el.getAttribute("data-d") + "." + el.getAttribute("data-t");
   }
 
+  // Name is typed out letter by letter, followed by a blinking cursor.
+  var nm = document.querySelector(".name");
+  if (nm) {
+    nm.setAttribute("aria-label", nm.textContent);
+    var chars = [];
+    (function split(el) {
+      Array.prototype.slice.call(el.childNodes).forEach(function (node) {
+        if (node.nodeType === 3) {
+          var frag = document.createDocumentFragment();
+          node.textContent.split("").forEach(function (ch) {
+            var sp = document.createElement("span");
+            sp.textContent = ch;
+            sp.setAttribute("aria-hidden", "true");
+            frag.appendChild(sp);
+            chars.push(sp);
+          });
+          el.replaceChild(frag, node);
+        } else if (node.nodeType === 1) {
+          split(node);
+        }
+      });
+    })(nm);
+    var cursor = document.createElement("span");
+    cursor.className = "cursor";
+    cursor.setAttribute("aria-hidden", "true");
+    var reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) {
+      nm.appendChild(cursor);
+    } else {
+      chars.forEach(function (c) { c.classList.add("ch-hide"); });
+      cursor.classList.add("typing");
+      nm.insertBefore(cursor, nm.firstChild);
+      var k = 0;
+      var typeNext = function () {
+        if (k >= chars.length) { cursor.classList.remove("typing"); return; }
+        var c = chars[k++];
+        c.classList.remove("ch-hide");
+        // Put the cursor right after the letter just typed (inside the dot's span for the final ".").
+        c.parentNode.insertBefore(cursor, c.nextSibling);
+        if (k === chars.length) nm.appendChild(cursor);
+        setTimeout(typeNext, 90 + Math.random() * 90);
+      };
+      setTimeout(typeNext, 450);
+    }
+  }
+
+  // Student quotes in the teaching card cycle every few seconds; hovering or focusing pauses them,
+  // and the dots jump to a quote. With reduced motion they only change when a dot is pressed.
+  var rot = document.querySelector(".quotes-rot");
+  if (rot) {
+    var quotes = rot.querySelectorAll(".quote"), qdots = rot.querySelectorAll(".qdot");
+    var qi = 0, paused = false;
+    var still2 = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var show = function (n) {
+      qi = (n + quotes.length) % quotes.length;
+      for (var q = 0; q < quotes.length; q++) {
+        quotes[q].classList.toggle("on", q === qi);
+        qdots[q].classList.toggle("on", q === qi);
+        qdots[q].setAttribute("aria-current", q === qi ? "true" : "false");
+      }
+    };
+    for (var d = 0; d < qdots.length; d++) {
+      (function (n) { qdots[n].addEventListener("click", function () { show(n); }); })(d);
+    }
+    rot.addEventListener("mouseenter", function () { paused = true; });
+    rot.addEventListener("mouseleave", function () { paused = false; });
+    rot.addEventListener("focusin", function () { paused = true; });
+    rot.addEventListener("focusout", function () { paused = false; });
+    if (!still2) setInterval(function () { if (!paused && !document.hidden) show(qi + 1); }, 6000);
+  }
+
   // Links to other websites open in a new tab; links within the site stay in the current tab.
   var links = document.querySelectorAll("a[href]");
   for (var n = 0; n < links.length; n++) {
