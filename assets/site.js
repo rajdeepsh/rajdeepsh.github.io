@@ -240,7 +240,7 @@
   }
 
   // Keyboard shortcuts: 1-3 switch page, t cycles theme, Esc closes the menu.
-  var PAGES = { "1": "index.html", "2": "teaching.html", "3": "research.html" };
+  var PAGES = { "1": "index.html", "2": "teaching.html", "3": "research.html", "4": "background.html" };
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") { setOpen(false); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;

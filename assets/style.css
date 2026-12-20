@@ -132,6 +132,11 @@ body { background: transparent; }
 .items .title { color: var(--fg); }
 .items .meta { color: var(--mut); display: block; font-size: 13px; }
 .meta .mi { display: inline-block; width: 13px; height: 13px; margin-right: 5px; vertical-align: -2px; color: var(--a2, var(--a1)); }
+.mods-h { display: block; color: var(--mut); font-size: 12px; margin: 8px 0 2px; }
+.mods { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; font-size: 13px; }
+.mods li { display: grid; grid-template-columns: 64px minmax(0, 1fr) 2ch; gap: 10px; color: var(--fg); }
+.mods .mcode { color: var(--a2, var(--a1)); }
+.mods .grade { color: var(--fg); font-weight: 500; }
 
 /* Click-to-play video: only a thumbnail until pressed, then a privacy-enhanced YouTube player. */
 .video { position: relative; margin-top: 10px; max-width: 560px; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--line); overflow: hidden; }
