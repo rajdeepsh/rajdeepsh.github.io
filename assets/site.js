@@ -121,7 +121,7 @@
     }
   }
 
-  // Student quotes in the teaching card cycle every few seconds; hovering or focusing pauses them,
+  // Student quotes in the teaching card cycle on their own (3 to 5 seconds each); hovering or focusing pauses them,
   // and the dots jump to a quote. With reduced motion they only change when a dot is pressed.
   var rot = document.querySelector(".quotes-rot");
   if (rot) {
@@ -136,14 +136,29 @@
         qdots[q].setAttribute("aria-current", q === qi ? "true" : "false");
       }
     };
+    // Manual navigation holds the current quote for a while before the auto-cycle resumes.
+    var lastManual = 0;
+    var pick = function (n) { lastManual = Date.now(); show(n); };
     for (var d = 0; d < qdots.length; d++) {
-      (function (n) { qdots[n].addEventListener("click", function () { show(n); }); })(d);
+      (function (n) { qdots[n].addEventListener("click", function () { pick(n); }); })(d);
+    }
+    var arrows = rot.querySelectorAll(".qarrow");
+    for (var r = 0; r < arrows.length; r++) {
+      (function (btn) {
+        btn.addEventListener("click", function () { pick(qi + Number(btn.getAttribute("data-step"))); });
+      })(arrows[r]);
     }
     rot.addEventListener("mouseenter", function () { paused = true; });
     rot.addEventListener("mouseleave", function () { paused = false; });
     rot.addEventListener("focusin", function () { paused = true; });
     rot.addEventListener("focusout", function () { paused = false; });
-    if (!still2) setInterval(function () { if (!paused && !document.hidden) show(qi + 1); }, 6000);
+    // Short quotes stay up for 3 seconds, long ones (over 100 characters) for 5.
+    var stay = function () { return quotes[qi].querySelector("blockquote").textContent.length > 100 ? 5000 : 3000; };
+    var tick = function () {
+      if (!paused && !document.hidden && Date.now() - lastManual > 12000) show(qi + 1);
+      setTimeout(tick, stay());
+    };
+    if (!still2) setTimeout(tick, stay());
   }
 
   // Links to other websites open in a new tab; links within the site stay in the current tab.
