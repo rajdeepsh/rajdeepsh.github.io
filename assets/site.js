@@ -1,0 +1,194 @@
+(function () {
+  var THEMES = [
+    ["nus", "nus", "#FFFFFF", "#EF7C00"],
+    ["nus-dark", "nus dark", "#0E1A2B", "#FFB26B"],
+    ["slate", "slate", "#1F1E1D", "#D97757"],
+    ["oat", "oat", "#EDE6DA", "#B4532F"],
+    ["catppuccin-mocha", "catppuccin mocha", "#1e1e2e", "#cba6f7"],
+    ["catppuccin-latte", "catppuccin latte", "#eff1f5", "#8839ef"],
+    ["tokyo-night", "tokyo night", "#1a1b26", "#7aa2f7"],
+    ["gruvbox", "gruvbox", "#282828", "#fe8019"],
+    ["nord", "nord", "#2e3440", "#88c0d0"],
+    ["rose-pine", "rosé pine", "#191724", "#ebbcba"],
+    ["dracula", "dracula", "#282a36", "#bd93f9"],
+    ["solarized-light", "solarized light", "#fdf6e3", "#b5400f"]
+  ];
+  var root = document.documentElement;
+  var btn = document.getElementById("theme-btn");
+  var menu = document.getElementById("theme-menu");
+
+  function indexOf(id) {
+    for (var i = 0; i < THEMES.length; i++) if (THEMES[i][0] === id) return i;
+    return 0;
+  }
+
+  function apply(id) {
+    var i = indexOf(id);
+    root.setAttribute("data-theme", THEMES[i][0]);
+    try { localStorage.setItem("theme", THEMES[i][0]); } catch (e) {}
+    if (btn) btn.firstChild.textContent = "theme: " + THEMES[i][1] + " ▾";
+    if (menu) {
+      var items = menu.querySelectorAll(".b");
+      for (var j = 0; j < items.length; j++) {
+        items[j].classList.toggle("on", j === i);
+        items[j].setAttribute("aria-checked", j === i ? "true" : "false");
+      }
+    }
+  }
+
+  function setOpen(open) {
+    if (!menu || !btn) return;
+    menu.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  if (menu && btn) {
+    THEMES.forEach(function (t) {
+      var item = document.createElement("button");
+      item.type = "button";
+      item.className = "b";
+      item.setAttribute("role", "menuitemradio");
+      var sw = document.createElement("span");
+      sw.className = "sw";
+      sw.style.background = t[2];
+      sw.style.outline = "1px solid " + t[3];
+      item.appendChild(sw);
+      item.appendChild(document.createTextNode(t[1]));
+      item.addEventListener("click", function () { apply(t[0]); setOpen(false); btn.focus(); });
+      menu.appendChild(item);
+    });
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      setOpen(!menu.classList.contains("open"));
+    });
+    document.addEventListener("click", function (e) {
+      if (!menu.contains(e.target)) setOpen(false);
+    });
+  }
+
+  apply(root.getAttribute("data-theme") || "nus");
+
+  // Email link is assembled here so the full address never appears in the page source.
+  var mails = document.querySelectorAll(".js-email");
+  for (var m = 0; m < mails.length; m++) {
+    var el = mails[m];
+    el.href = "mailto:" + el.getAttribute("data-u") + "@" + el.getAttribute("data-d") + "." + el.getAttribute("data-t");
+  }
+
+  // Keyboard shortcuts: 1-3 switch page, t cycles theme, Esc closes the menu.
+  var PAGES = { "1": "index.html", "2": "teaching.html", "3": "research.html" };
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { setOpen(false); return; }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (PAGES[e.key]) { window.location.href = PAGES[e.key]; return; }
+    if (e.key === "t" || e.key === "T") {
+      var next = (indexOf(root.getAttribute("data-theme")) + 1) % THEMES.length;
+      apply(THEMES[next][0]);
+    }
+  });
+
+  // Pixel field background: twinkling pixels that drift, part around the mouse and ripple out from clicks.
+  // Ported from the tinyllm page; the colour follows the current theme's accent.
+  (function () {
+    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var cv = document.createElement("canvas");
+    cv.className = "pixel-field";
+    cv.setAttribute("aria-hidden", "true");
+    document.body.prepend(cv);
+    var ctx = cv.getContext("2d");
+    var LEVELS = [];
+    function recolor() {
+      var hex = (getComputedStyle(root).getPropertyValue("--px").trim() || getComputedStyle(root).getPropertyValue("--a2").trim() || getComputedStyle(root).getPropertyValue("--a1").trim() || "#EF7C00").replace("#", "");
+      if (hex.length === 3) hex = hex.replace(/./g, "$&$&");
+      var rgb = hex.match(/../g).map(function (h) { return parseInt(h, 16); }).join(",");
+      LEVELS = [0.06, 0.13, 0.24, 0.45, 0.8].map(function (a) { return "rgba(" + rgb + "," + a + ")"; });
+    }
+    recolor();
+    new MutationObserver(function () { recolor(); if (still) draw(0); })
+      .observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+
+    var CELL = 12, SQ = 9, HOVER_R = 110, COLUMN = 1040;
+    var cols = 0, rows = 0, W = 0, H = 0, seed = [], mask = [];
+    var mouse = null, sm = { x: 0, y: 0, h: 0 }, ripples = [], lastDraw = 0;
+
+    function resize() {
+      var dpr = window.devicePixelRatio || 1;
+      W = innerWidth; H = innerHeight;
+      cv.width = W * dpr; cv.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = Math.ceil(W / CELL); rows = Math.ceil(H / CELL);
+      // Denser in the side margins, sparse behind the content column.
+      var half = Math.min(COLUMN, W - 40) / 2;
+      seed = []; mask = [];
+      for (var c = 0; c < cols; c++) {
+        var out = (Math.abs(c * CELL + CELL / 2 - W / 2) - half + 80) / (W / 2 - half + 80);
+        // On phones the margins are tiny, so keep the field faint there.
+        mask[c] = (0.15 + 0.85 * Math.pow(Math.min(1, Math.max(0, out)), 0.8)) * (W < 700 ? 0.4 : 1);
+      }
+      for (var i = 0; i < cols * rows; i++) seed[i] = Math.random();
+      if (still) draw(0);
+    }
+
+    function draw(t) {
+      ctx.clearRect(0, 0, W, H);
+      var buckets = [[], [], [], [], []];
+      // A few random pixels change every frame so the field keeps twinkling.
+      if (!still) for (var k = 0; k < cols * rows * 0.004; k++) seed[(Math.random() * cols * rows) | 0] = Math.random();
+      for (var r = 0; r < rows; r++) {
+        var y = r * CELL + CELL / 2;
+        for (var c = 0; c < cols; c++) {
+          var x = c * CELL + CELL / 2, i = r * cols + c;
+          var wave = 0.5 + 0.25 * Math.sin(c * 0.11 + t * 0.0006) * Math.sin(r * 0.09 - t * 0.0004)
+            + 0.25 * Math.sin((c + r) * 0.05 + t * 0.0009);
+          var v = mask[c] * wave * 1.3 - seed[i] * 0.55;
+          var px = c * CELL, py = r * CELL;
+          if (sm.h > 0.01) {
+            // Pixels near the cursor slide outwards, as if pushed aside.
+            var dx = x - sm.x, dy = y - sm.y, d = Math.hypot(dx, dy);
+            if (d < HOVER_R && d > 0.001) {
+              var f = (1 - d / HOVER_R) * sm.h, push = f * f * 26;
+              px = Math.round(px + dx / d * push); py = Math.round(py + dy / d * push);
+            }
+          }
+          for (var j = 0; j < ripples.length; j++) {
+            var rp = ripples[j], dr = Math.abs(Math.hypot(x - rp.x, y - rp.y) - rp.r);
+            if (dr < 26) v += (1 - dr / 26) * rp.a * (0.6 + Math.random() * 0.6);
+          }
+          if (v <= 0.08) continue;
+          buckets[Math.min(4, (v * 4.5) | 0)].push(px, py);
+        }
+      }
+      for (var b = 0; b < 5; b++) {
+        var list = buckets[b]; if (!list.length) continue;
+        ctx.fillStyle = LEVELS[b]; ctx.beginPath();
+        for (var q = 0; q < list.length; q += 2) ctx.rect(list[q], list[q + 1], SQ, SQ);
+        ctx.fill();
+      }
+    }
+
+    function loop(t) {
+      requestAnimationFrame(loop);
+      if (t - lastDraw < 33) return; // about 30 frames a second is plenty
+      var dt = t - lastDraw; lastDraw = t;
+      // Ease towards the mouse so the parting follows it smoothly.
+      if (mouse) { if (sm.h < 0.01) { sm.x = mouse.x; sm.y = mouse.y; } sm.x += (mouse.x - sm.x) * 0.3; sm.y += (mouse.y - sm.y) * 0.3; }
+      sm.h += ((mouse ? 1 : 0) - sm.h) * 0.25;
+      if (Math.abs((mouse ? 1 : 0) - sm.h) < 0.02) sm.h = mouse ? 1 : 0;
+      if (mouse && Math.hypot(mouse.x - sm.x, mouse.y - sm.y) < 0.5) { sm.x = mouse.x; sm.y = mouse.y; }
+      for (var j = ripples.length - 1; j >= 0; j--) {
+        var rp = ripples[j]; rp.r += dt * 0.6; rp.a -= dt / 1400;
+        if (rp.a <= 0) ripples.splice(j, 1);
+      }
+      draw(t);
+    }
+
+    resize(); addEventListener("resize", resize);
+    if (still) return;
+    addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") mouse = { x: e.clientX, y: e.clientY }; });
+    document.addEventListener("mouseleave", function () { mouse = null; });
+    addEventListener("pointerdown", function (e) { ripples.push({ x: e.clientX, y: e.clientY, r: 0, a: 1 }); });
+    requestAnimationFrame(loop);
+  })();
+})();
