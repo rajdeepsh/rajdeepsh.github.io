@@ -75,6 +75,16 @@
     el.href = "mailto:" + el.getAttribute("data-u") + "@" + el.getAttribute("data-d") + "." + el.getAttribute("data-t");
   }
 
+  // Links to other websites open in a new tab; links within the site stay in the current tab.
+  var links = document.querySelectorAll("a[href]");
+  for (var n = 0; n < links.length; n++) {
+    var a = links[n];
+    if (/^https?:$/.test(a.protocol) && a.host !== location.host) {
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+    }
+  }
+
   // Keyboard shortcuts: 1-3 switch page, t cycles theme, Esc closes the menu.
   var PAGES = { "1": "index.html", "2": "teaching.html", "3": "research.html" };
   document.addEventListener("keydown", function (e) {
