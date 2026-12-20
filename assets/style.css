@@ -126,6 +126,7 @@ body { background: transparent; }
 .section h3 { font-size: 14px; font-weight: 500; margin: 0; }
 .section p { margin: 0 0 10px; max-width: 72ch; }
 .muted { color: var(--mut); }
+.section p.muted { max-width: none; }
 .todo { color: var(--mut); border: 1px dashed var(--line); padding: 10px 12px; margin: 0; }
 
 .items { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
