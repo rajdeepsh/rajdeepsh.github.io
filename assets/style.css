@@ -81,7 +81,7 @@ body { background: transparent; }
 .page-head { padding: 40px 0 8px; position: relative; z-index: 1; }
 .page-head h1 { font-family: "Fraunces", Georgia, serif; font-weight: 500; font-size: clamp(36px, 6vw, 52px); line-height: 1.1; margin: 0 0 6px; }
 .page-head p { color: var(--mut); margin: 0; }
-.page-head .tech { color: var(--a2, var(--a1)); }
+.page-head .tech, .statement .tech { color: var(--a2, var(--a1)); }
 .page-head .key { color: var(--a1); }
 
 /* Cards */
@@ -129,7 +129,8 @@ body { background: transparent; }
 .section h3 { font-size: 14px; font-weight: 500; margin: 0; }
 .section p { margin: 0 0 10px; max-width: 72ch; }
 .muted { color: var(--mut); }
-.section p.muted { max-width: none; }
+.section p.muted, .section p.statement { max-width: none; }
+.section p.statement { margin: 0; }
 .todo { color: var(--mut); border: 1px dashed var(--line); padding: 10px 12px; margin: 0; }
 
 .items { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
