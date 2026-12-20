@@ -80,7 +80,7 @@ body { background: transparent; }
 /* Page header (inner pages) */
 .page-head { padding: 40px 0 8px; position: relative; z-index: 1; }
 .page-head h1 { font-family: "Fraunces", Georgia, serif; font-weight: 500; font-size: clamp(36px, 6vw, 52px); line-height: 1.1; margin: 0 0 6px; }
-.page-head p { color: var(--mut); margin: 0; max-width: 62ch; }
+.page-head p { color: var(--mut); margin: 0; }
 
 /* Cards */
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding: 36px 0 32px; position: relative; z-index: 1; }
