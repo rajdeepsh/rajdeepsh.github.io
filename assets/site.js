@@ -151,6 +151,8 @@
     qcur.className = "qcursor";
     qcur.setAttribute("aria-hidden", "true");
     var qi = 0, paused = false, timer = null, lastManual = 0;
+    var qbar = rot.querySelector(".qdots");
+    if (qbar) qbar.style.setProperty("--qn", qdots.length);
     var hold = function (i) { return data[i].len > 100 ? 5000 : 3000; };
 
     var type = function (n) {
@@ -161,6 +163,8 @@
         qdots[q].classList.toggle("on", q === qi);
         qdots[q].setAttribute("aria-current", q === qi ? "true" : "false");
       }
+      // The orange marker slides to the current segment (see .qdots::after).
+      if (qbar) qbar.style.setProperty("--qi", qi);
       var d = data[qi];
       if (still2) {
         d.chars.forEach(function (c) { c.classList.remove("ch-hide"); });
