@@ -159,6 +159,11 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--lin
 th { color: var(--mut); font-weight: 400; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .table-wrap { overflow-x: auto; }
+.cmp { font-size: 13px; margin: 4px 0 2px; width: auto; }
+.cmp th, .cmp td { padding: 3px 18px 3px 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--mut); font-weight: 400; }
+.cmp thead th { padding-bottom: 4px; }
+.cmp td.new { color: var(--fg); }
+.cmp th { white-space: nowrap; }
 
 .quotes { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .quotes li { border-left: 2px solid var(--a2, var(--a1)); padding: 4px 0 4px 12px; color: var(--fg); }
@@ -177,6 +182,8 @@ kbd { font: inherit; border: 1px solid var(--line); padding: 0 4px; }
 @media (max-width: 760px) {
   .cards { grid-template-columns: minmax(0, 1fr); }
   .quotes { grid-template-columns: minmax(0, 1fr); }
+  .cmp { font-size: 12px; }
+  .cmp th, .cmp td, .cmp td:not(.new) { white-space: normal; padding-right: 10px; }
   .quotes li { grid-template-columns: minmax(0, 1fr); }
   .quotes .qcap { text-align: left; margin-top: 4px; white-space: normal; }
   .items > li, .wide-codes .items > li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
