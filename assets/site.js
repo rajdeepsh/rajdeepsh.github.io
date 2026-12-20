@@ -121,26 +121,78 @@
     }
   }
 
-  // Student quotes in the teaching card cycle on their own (3 to 5 seconds each); hovering or focusing pauses them,
-  // and the dots jump to a quote. With reduced motion they only change when a dot is pressed.
+  // Student quotes in the teaching card are typed out one at a time with a cursor, then held:
+  // 3 seconds for short quotes, 5 for long ones (over 100 characters). Hovering or focusing pauses
+  // the cycle; the arrows and dots jump to a quote and hold it for at least 12 seconds.
+  // With reduced motion, quotes appear whole and only change when the arrows or dots are used.
   var rot = document.querySelector(".quotes-rot");
   if (rot) {
-    var quotes = rot.querySelectorAll(".quote"), qdots = rot.querySelectorAll(".qdot");
-    var qi = 0, paused = false;
+    var figs = rot.querySelectorAll(".quote"), qdots = rot.querySelectorAll(".qdot");
     var still2 = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var show = function (n) {
-      qi = (n + quotes.length) % quotes.length;
-      for (var q = 0; q < quotes.length; q++) {
-        quotes[q].classList.toggle("on", q === qi);
+    // Split each quote into letter spans; a hidden full copy keeps it readable for screen readers.
+    var data = Array.prototype.map.call(figs, function (fig) {
+      var bq = fig.querySelector("blockquote"), text = bq.textContent;
+      bq.textContent = "";
+      var sr = document.createElement("span");
+      sr.className = "sr-only"; sr.textContent = text;
+      var vis = document.createElement("span");
+      vis.setAttribute("aria-hidden", "true");
+      bq.appendChild(sr); bq.appendChild(vis);
+      var chars = text.split("").map(function (ch) {
+        var sp = document.createElement("span");
+        sp.textContent = ch; vis.appendChild(sp);
+        return sp;
+      });
+      return { vis: vis, chars: chars, cap: fig.querySelector("figcaption"), len: text.length };
+    });
+    var qcur = document.createElement("span");
+    qcur.className = "qcursor";
+    qcur.setAttribute("aria-hidden", "true");
+    var qi = 0, paused = false, timer = null, lastManual = 0;
+    var hold = function (i) { return data[i].len > 100 ? 5000 : 3000; };
+
+    var type = function (n) {
+      clearTimeout(timer);
+      qi = (n + figs.length) % figs.length;
+      for (var q = 0; q < figs.length; q++) {
+        figs[q].classList.toggle("on", q === qi);
         qdots[q].classList.toggle("on", q === qi);
         qdots[q].setAttribute("aria-current", q === qi ? "true" : "false");
       }
+      var d = data[qi];
+      if (still2) {
+        d.chars.forEach(function (c) { c.classList.remove("ch-hide"); });
+        d.vis.appendChild(qcur);
+        d.cap.classList.remove("cap-hide");
+        return;
+      }
+      d.chars.forEach(function (c) { c.classList.add("ch-hide"); });
+      d.cap.classList.add("cap-hide");
+      qcur.classList.add("typing");
+      d.vis.insertBefore(qcur, d.vis.firstChild);
+      var k = 0;
+      var step = function () {
+        if (k >= d.chars.length) {
+          qcur.classList.remove("typing");
+          d.cap.classList.remove("cap-hide");
+          timer = setTimeout(advance, hold(qi));
+          return;
+        }
+        var c = d.chars[k++];
+        c.classList.remove("ch-hide");
+        d.vis.insertBefore(qcur, c.nextSibling);
+        timer = setTimeout(step, 18 + Math.random() * 22);
+      };
+      step();
     };
-    // Manual navigation holds the current quote for a while before the auto-cycle resumes.
-    var lastManual = 0;
-    var pick = function (n) { lastManual = Date.now(); show(n); };
-    for (var d = 0; d < qdots.length; d++) {
-      (function (n) { qdots[n].addEventListener("click", function () { pick(n); }); })(d);
+    var advance = function () {
+      if (paused || document.hidden || Date.now() - lastManual < 12000) { timer = setTimeout(advance, 400); return; }
+      type(qi + 1);
+    };
+    var pick = function (n) { lastManual = Date.now(); type(n); };
+
+    for (var d2 = 0; d2 < qdots.length; d2++) {
+      (function (n) { qdots[n].addEventListener("click", function () { pick(n); }); })(d2);
     }
     var arrows = rot.querySelectorAll(".qarrow");
     for (var r = 0; r < arrows.length; r++) {
@@ -152,13 +204,7 @@
     rot.addEventListener("mouseleave", function () { paused = false; });
     rot.addEventListener("focusin", function () { paused = true; });
     rot.addEventListener("focusout", function () { paused = false; });
-    // Short quotes stay up for 3 seconds, long ones (over 100 characters) for 5.
-    var stay = function () { return quotes[qi].querySelector("blockquote").textContent.length > 100 ? 5000 : 3000; };
-    var tick = function () {
-      if (!paused && !document.hidden && Date.now() - lastManual > 12000) show(qi + 1);
-      setTimeout(tick, stay());
-    };
-    if (!still2) setTimeout(tick, stay());
+    type(0);
   }
 
   // Links to other websites open in a new tab; links within the site stay in the current tab.

@@ -100,17 +100,22 @@ body { background: transparent; }
 .quotes-rot { position: relative; border-top: 1px solid var(--line); margin: 0 0 12px; padding: 12px 0 0 28px; }
 .qmark { position: absolute; left: 0; top: 4px; font-family: "Fraunces", Georgia, serif; font-size: 34px; line-height: 1; color: var(--a2, var(--a1)); }
 .qstack { display: grid; }
-.quote { grid-area: 1 / 1; margin: 0; opacity: 0; transform: translateY(6px); transition: opacity .6s ease, transform .6s ease; visibility: hidden; }
-.quote.on { opacity: 1; transform: none; visibility: visible; }
+.quote { grid-area: 1 / 1; margin: 0; visibility: hidden; }
+.quote.on { visibility: visible; }
+.quote .ch-hide { visibility: hidden; }
+/* Thin cursor with a negative margin, so it takes no space and the text never re-wraps while typing. */
+.qcursor { display: inline-block; width: 2px; height: 1.05em; margin-right: -2px; vertical-align: -0.2em; background: var(--a2, var(--a1)); animation: blink 1.06s steps(1) infinite; }
+.qcursor.typing { animation: none; }
 .quote blockquote { margin: 0; color: var(--fg); line-height: 1.6; }
-.quote figcaption { color: var(--mut); font-size: 11px; margin-top: 4px; }
+.quote figcaption { color: var(--mut); font-size: 11px; margin-top: 4px; transition: opacity .3s ease; }
+.quote figcaption.cap-hide { opacity: 0; }
 .qnav { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .qdots { display: flex; flex-wrap: wrap; gap: 6px; }
 .qarrow { padding: 0 8px; font-size: 14px; line-height: 1.5; }
 .qdot { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 0; background: var(--line); cursor: pointer; }
 .qdot.on { background: var(--a2, var(--a1)); }
 .qdot:hover { background: var(--mut); }
-@media (prefers-reduced-motion: reduce) { .quote { transition: none; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .qcursor { animation: none; } .quote figcaption { transition: none; } }
 .more { margin-top: auto; padding-top: 4px; }
 
 /* Sections on inner pages */
