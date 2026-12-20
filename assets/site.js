@@ -75,9 +75,10 @@
     el.href = "mailto:" + el.getAttribute("data-u") + "@" + el.getAttribute("data-d") + "." + el.getAttribute("data-t");
   }
 
-  // Name is typed out letter by letter, followed by a blinking cursor.
-  var nm = document.querySelector(".name");
-  if (nm) {
+  // Page titles (the name on the overview, "Teaching." and "Research.") are typed out letter by letter,
+  // followed by a blinking cursor.
+  var typedEls = document.querySelectorAll(".typed");
+  for (var te = 0; te < typedEls.length; te++) (function (nm) {
     nm.setAttribute("aria-label", nm.textContent);
     var chars = [];
     (function split(el) {
@@ -119,7 +120,8 @@
       };
       setTimeout(typeNext, 450);
     }
-  }
+  })(typedEls[te]);
+
 
   // Student quotes in the teaching card are typed out one at a time with a cursor, then held:
   // 3 seconds for short quotes, 5 for long ones (over 100 characters). Hovering or focusing pauses
@@ -205,6 +207,26 @@
     rot.addEventListener("focusin", function () { paused = true; });
     rot.addEventListener("focusout", function () { paused = false; });
     type(0);
+  }
+
+  // Videos show a thumbnail until pressed, then swap in a privacy-enhanced YouTube player.
+  // Without JavaScript the thumbnail is a plain link to the video on YouTube.
+  var vids = document.querySelectorAll(".video[data-yt]");
+  for (var v = 0; v < vids.length; v++) {
+    (function (box) {
+      var poster = box.querySelector(".video-poster");
+      poster.addEventListener("click", function (e) {
+        e.preventDefault();
+        var f = document.createElement("iframe");
+        f.src = "https://www.youtube-nocookie.com/embed/" + box.getAttribute("data-yt") + "?autoplay=1&rel=0";
+        f.title = poster.getAttribute("aria-label").replace(/^Play the /, "");
+        f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+        f.allowFullscreen = true;
+        f.referrerPolicy = "strict-origin-when-cross-origin";
+        box.replaceChildren(f);
+        f.focus();
+      });
+    })(vids[v]);
   }
 
   // Links to other websites open in a new tab; links within the site stay in the current tab.
