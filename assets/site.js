@@ -68,6 +68,37 @@
 
   apply(root.getAttribute("data-theme") || "nus");
 
+  // The top bar stays at the top; once the page scrolls it gets a backing so it stays readable.
+  var bar = document.querySelector(".topbar");
+  var menuBtn = document.getElementById("menu-btn");
+  var siteMenu = document.getElementById("site-menu");
+  if (bar) {
+    var onScroll = function () { bar.classList.toggle("scrolled", window.scrollY > 4); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+
+  // On phones the pages and tools sit behind a menu button.
+  function setMenu(open) {
+    if (!bar || !menuBtn) return;
+    bar.classList.toggle("menu-open", open);
+    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (!open) setOpen(false);
+  }
+  if (bar && menuBtn && siteMenu) {
+    menuBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      setMenu(!bar.classList.contains("menu-open"));
+    });
+    document.addEventListener("click", function (e) {
+      if (bar.classList.contains("menu-open") && !siteMenu.contains(e.target) && !menuBtn.contains(e.target)) setMenu(false);
+    });
+    var wide = window.matchMedia("(min-width: 761px)");
+    var onWide = function () { if (wide.matches) setMenu(false); };
+    if (wide.addEventListener) wide.addEventListener("change", onWide); else if (wide.addListener) wide.addListener(onWide);
+  }
+
+
   // Email link is assembled here so the full address never appears in the page source.
   var mails = document.querySelectorAll(".js-email");
   for (var m = 0; m < mails.length; m++) {
@@ -296,10 +327,14 @@
     }
   }
 
-  // Keyboard shortcuts: 1-3 switch page, t cycles theme, Esc closes the menu.
+  // Keyboard shortcuts: 1-4 switch page, t cycles theme, Esc closes the theme menu, then the phone menu.
   var PAGES = { "1": "index.html", "2": "teaching.html", "3": "research.html", "4": "background.html" };
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") { setOpen(false); return; }
+    if (e.key === "Escape") {
+      if (menu && menu.classList.contains("open")) { setOpen(false); if (btn) btn.focus(); }
+      else if (bar && bar.classList.contains("menu-open")) { setMenu(false); menuBtn.focus(); }
+      return;
+    }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     var t = e.target;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;

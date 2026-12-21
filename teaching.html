@@ -15,18 +15,22 @@
 <body>
 <div class="wrap">
   <header class="topbar">
-    <nav class="nav" aria-label="Main">
-      <a class="b" href="index.html">1 overview</a>
-      <a class="b" href="teaching.html" aria-current="page">2 teaching</a>
-      <a class="b" href="research.html">3 research</a>
-      <a class="b" href="background.html">4 background</a>
-    </nav>
-    <div class="tools">
-      <div class="theme">
-        <button type="button" class="b" id="theme-btn" aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu">theme: nus ▾</button>
-        <div class="theme-menu" id="theme-menu" role="menu" aria-label="Colour theme"></div>
+    <span class="brand">2 teaching</span>
+    <button type="button" class="b menu-btn" id="menu-btn" aria-expanded="false" aria-controls="site-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>menu</button>
+    <div class="menu" id="site-menu">
+      <nav class="nav" aria-label="Main">
+        <a class="b" href="index.html">1 overview</a>
+        <a class="b" href="teaching.html" aria-current="page">2 teaching</a>
+        <a class="b" href="research.html">3 research</a>
+        <a class="b" href="background.html">4 background</a>
+      </nav>
+      <div class="tools">
+        <div class="theme">
+          <button type="button" class="b" id="theme-btn" aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu">theme: nus ▾</button>
+          <div class="theme-menu" id="theme-menu" role="menu" aria-label="Colour theme"></div>
+        </div>
+        <a class="b on" title="CV coming soon">cv.pdf</a>
       </div>
-      <a class="b on" title="CV coming soon">cv.pdf</a>
     </div>
   </header>
 
