@@ -246,21 +246,31 @@
 
   // Videos show a thumbnail until pressed, then swap in a privacy-enhanced YouTube player.
   // Without JavaScript the thumbnail is a plain link to the video on YouTube.
+  // Phones and tablets only let a video start with sound from a tap inside YouTube's own player,
+  // so there the player is shown from the start (loaded once it nears the screen) and one tap plays it.
+  var touch = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+  var ytFrame = function (src, title) {
+    var f = document.createElement("iframe");
+    f.src = src;
+    f.title = title;
+    f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    f.allowFullscreen = true;
+    f.referrerPolicy = "strict-origin-when-cross-origin";
+    if (touch) f.loading = "lazy";
+    return f;
+  };
   var vids = document.querySelectorAll(".video[data-yt]");
   for (var v = 0; v < vids.length; v++) {
     (function (box) {
       var poster = box.querySelector(".video-poster");
-      poster.addEventListener("click", function (e) {
-        e.preventDefault();
-        var f = document.createElement("iframe");
-        f.src = "https://www.youtube-nocookie.com/embed/" + box.getAttribute("data-yt") + "?autoplay=1&rel=0";
-        f.title = poster.getAttribute("aria-label").replace(/^Play the /, "");
-        f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-        f.allowFullscreen = true;
-        f.referrerPolicy = "strict-origin-when-cross-origin";
+      var load = function (autoplay) {
+        var f = ytFrame("https://www.youtube-nocookie.com/embed/" + box.getAttribute("data-yt") + "?rel=0" + (autoplay ? "&autoplay=1" : ""),
+          poster.getAttribute("aria-label").replace(/^Play the /, ""));
         box.replaceChildren(f);
-        f.focus();
-      });
+        return f;
+      };
+      if (touch) { load(false); return; }
+      poster.addEventListener("click", function (e) { e.preventDefault(); load(true).focus(); });
     })(vids[v]);
   }
 
@@ -272,7 +282,7 @@
     var list = player.querySelector(".tracks");
     var trks = player.querySelectorAll(".trk[data-yt]");
     var ids = Array.prototype.map.call(trks, function (t) { return t.getAttribute("data-yt"); });
-    var frame = null;
+    var frame = null, ready = false;
     var mark = function (id) {
       for (var k = 0; k < trks.length; k++) {
         if (ids[k] === id) trks[k].setAttribute("aria-current", "true");
@@ -287,20 +297,21 @@
         }
       }
     };
-    var playAt = function (i) {
-      frame = document.createElement("iframe");
-      frame.src = "https://www.youtube-nocookie.com/embed/" + ids[i] + "?autoplay=1&rel=0&enablejsapi=1&origin=" +
-        encodeURIComponent(location.origin) + "&playlist=" + ids.slice(i).join(",");
-      frame.title = "CS4218 recordings";
-      frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-      frame.allowFullscreen = true;
-      frame.referrerPolicy = "strict-origin-when-cross-origin";
+    var send = function (msg) {
+      msg.id = "rec"; msg.channel = "widget";
+      frame.contentWindow.postMessage(JSON.stringify(msg), "*");
+    };
+    var playAt = function (i, autoplay) {
+      ready = false;
+      frame = ytFrame("https://www.youtube-nocookie.com/embed/" + ids[i] + "?rel=0&enablejsapi=1" + (autoplay ? "&autoplay=1" : "") +
+        "&origin=" + encodeURIComponent(location.origin) + "&playlist=" + ids.slice(i).join(","), "CS4218 recordings");
       frame.addEventListener("load", function () {
         // Ask the player to report what it is playing.
-        this.contentWindow.postMessage(JSON.stringify({ event: "listening", id: "rec", channel: "widget" }), "*");
+        ready = true;
+        send({ event: "listening" });
       });
       box.replaceChildren(frame);
-      mark(ids[i]);
+      if (autoplay) mark(ids[i]);
     };
     window.addEventListener("message", function (e) {
       if (!frame || e.source !== frame.contentWindow || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
@@ -309,10 +320,20 @@
       var id = d && d.info && d.info.videoData && d.info.videoData.video_id;
       if (id && ids.indexOf(id) !== -1) mark(id);
     });
-    box.querySelector(".video-poster").addEventListener("click", function (e) { e.preventDefault(); playAt(0); frame.focus(); });
+    if (touch) {
+      playAt(0, false);
+    } else {
+      box.querySelector(".video-poster").addEventListener("click", function (e) { e.preventDefault(); playAt(0, true); frame.focus(); });
+    }
     for (var q = 0; q < trks.length; q++) {
       (function (i) {
-        trks[i].addEventListener("click", function (e) { e.preventDefault(); playAt(i); });
+        trks[i].addEventListener("click", function (e) {
+          e.preventDefault();
+          // On phones, switch the video inside the player that is already there, so it does not reset
+          // and need another tap; it plays at once if the viewer has already played something in it.
+          if (touch && ready) { send({ event: "command", func: "loadPlaylist", args: [ids, i, 0] }); mark(ids[i]); }
+          else playAt(i, !touch);
+        });
       })(q);
     }
   }
