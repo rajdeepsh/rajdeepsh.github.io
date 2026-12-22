@@ -75,12 +75,13 @@
   try { motion = localStorage.getItem("animation") === "on"; } catch (e) {}
   function labelMotion() { if (animBtn) animBtn.textContent = "animation: " + (motion ? "on" : "off"); }
   labelMotion();
-  if (animBtn) animBtn.addEventListener("click", function () {
+  function toggleMotion() {
     motion = !motion;
     try { localStorage.setItem("animation", motion ? "on" : "off"); } catch (e) {}
     labelMotion();
     motionHooks.forEach(function (fn) { fn(); });
-  });
+  }
+  if (animBtn) animBtn.addEventListener("click", toggleMotion);
 
   // The top bar stays at the top; once the page scrolls it gets a backing so it stays readable.
   var bar = document.querySelector(".topbar");
@@ -370,7 +371,7 @@
     }
   }
 
-  // Keyboard shortcuts: 1-4 switch page, t cycles theme, Esc closes the theme menu, then the phone menu.
+  // Keyboard shortcuts: 1-4 switch page, t cycles theme, a switches animation, Esc closes the theme menu, then the phone menu.
   var PAGES = { "1": "index.html", "2": "teaching.html", "3": "research.html", "4": "background.html" };
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
@@ -386,6 +387,7 @@
       var next = (indexOf(root.getAttribute("data-theme")) + 1) % THEMES.length;
       apply(THEMES[next][0]);
     }
+    if ((e.key === "a" || e.key === "A") && !e.repeat) toggleMotion();
   });
 
   // Pixel field background: twinkling pixels that drift, part around the mouse and ripple out from clicks.
