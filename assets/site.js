@@ -176,13 +176,10 @@
   // Student quotes in the teaching card are typed out one at a time with a cursor, then held:
   // 3 seconds for short quotes, 5 for long ones (over 100 characters). Hovering or focusing pauses
   // the cycle; the arrows and dots jump to a quote and hold it for at least 12 seconds.
-  // With animation off, quotes appear whole with no cursor and still take turns, each staying for as long
-  // as it would have with the typing. If the visitor's device asks for reduced motion, they then only
-  // change when the arrows or dots are used.
+  // With animation off, quotes appear whole with no cursor and only change when the arrows or dots are used.
   var rot = document.querySelector(".quotes-rot");
   if (rot) {
     var figs = rot.querySelectorAll(".quote"), qdots = rot.querySelectorAll(".qdot");
-    var still2 = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Split each quote into letter spans; a hidden full copy keeps it readable for screen readers.
     var data = Array.prototype.map.call(figs, function (fig) {
       var bq = fig.querySelector("blockquote"), text = bq.textContent;
@@ -222,7 +219,6 @@
         d.chars.forEach(function (c) { c.classList.remove("ch-hide"); });
         if (qcur.parentNode) qcur.parentNode.removeChild(qcur);
         d.cap.classList.remove("cap-hide");
-        if (!still2) timer = setTimeout(advance, d.len * 29 + hold(qi));
         return;
       }
       d.chars.forEach(function (c) { c.classList.add("ch-hide"); });
