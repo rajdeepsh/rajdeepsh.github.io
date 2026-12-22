@@ -392,7 +392,7 @@
 
   // Pixel field background: twinkling pixels that drift, part around the mouse and ripple out from clicks.
   // Ported from the tinyllm page; the colour follows the current theme's accent.
-  // With animation off, one still frame is drawn and nothing reacts to the mouse or clicks.
+  // With animation off nothing is drawn, leaving the plain background.
   (function () {
     var cv = document.createElement("canvas");
     cv.className = "pixel-field";
@@ -407,7 +407,7 @@
       LEVELS = [0.06, 0.13, 0.24, 0.45, 0.8].map(function (a) { return "rgba(" + rgb + "," + a + ")"; });
     }
     recolor();
-    new MutationObserver(function () { recolor(); if (!motion) draw(lastDraw); })
+    new MutationObserver(function () { recolor(); })
       .observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 
     var CELL = 12, SQ = 9, HOVER_R = 110, COLUMN = 1040;
@@ -419,7 +419,6 @@
       W = innerWidth; H = innerHeight;
       cv.width = W * dpr; cv.height = H * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var oldSeed = seed, oldCols = cols, oldRows = rows;
       cols = Math.ceil(W / CELL); rows = Math.ceil(H / CELL);
       // Denser in the side margins, sparse behind the content column.
       var half = Math.min(COLUMN, W - 40) / 2;
@@ -429,18 +428,14 @@
         // On phones the margins are tiny, so keep the field faint there.
         mask[c] = (0.15 + 0.85 * Math.pow(Math.min(1, Math.max(0, out)), 0.8)) * (W < 700 ? 0.4 : 1);
       }
-      // Keep the pixels already on screen, so a still field doesn't reshuffle when a phone's address bar hides.
-      for (var r = 0; r < rows; r++) for (var k = 0; k < cols; k++) {
-        seed[r * cols + k] = r < oldRows && k < oldCols ? oldSeed[r * oldCols + k] : Math.random();
-      }
-      if (!motion) draw(lastDraw);
+      for (var i = 0; i < cols * rows; i++) seed[i] = Math.random();
     }
 
     function draw(t) {
       ctx.clearRect(0, 0, W, H);
       var buckets = [[], [], [], [], []];
       // A few random pixels change every frame so the field keeps twinkling.
-      if (motion) for (var k = 0; k < cols * rows * 0.004; k++) seed[(Math.random() * cols * rows) | 0] = Math.random();
+      for (var k = 0; k < cols * rows * 0.004; k++) seed[(Math.random() * cols * rows) | 0] = Math.random();
       for (var r = 0; r < rows; r++) {
         var y = r * CELL + CELL / 2;
         for (var c = 0; c < cols; c++) {
@@ -499,7 +494,7 @@
     motionHooks.push(function () {
       if (motion) { run(); return; }
       mouse = null; sm.h = 0; ripples = [];
-      draw(lastDraw);
+      ctx.clearRect(0, 0, W, H);
     });
   })();
 })();
