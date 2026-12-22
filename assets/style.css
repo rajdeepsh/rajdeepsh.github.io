@@ -86,7 +86,14 @@ html { overflow-x: clip; scroll-padding-top: 72px; }
 .b:hover, .b:focus-visible { color: var(--fg); border-color: var(--mut); text-decoration: none; }
 .b.on, .b[aria-current="page"] { background: var(--a1); color: var(--on); border-color: var(--a1); }
 
+/* Small tablets: tighter buttons, so the bar stays on one row even with the longest theme name. */
+@media (min-width: 761px) and (max-width: 870px) {
+  .nav, .tools { gap: 4px; }
+  .nav .b, .tools > .b, .theme > .b { font-size: 11px; padding: 3px 6px; }
+}
+
 .theme { position: relative; }
+@media (min-width: 761px) { .theme { display: flex; } } /* lines the button up with its neighbours */
 .theme-menu {
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 10;
   display: none; flex-direction: column; gap: 4px; padding: 6px;

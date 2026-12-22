@@ -68,6 +68,20 @@
 
   apply(root.getAttribute("data-theme") || "nus");
 
+  // Animation switch, off unless the visitor turns it on. It controls the typed page titles, the typed
+  // student quotes and the pixel background; each of those registers what to do when it changes.
+  var animBtn = document.getElementById("anim-btn");
+  var motion = false, motionHooks = [];
+  try { motion = localStorage.getItem("animation") === "on"; } catch (e) {}
+  function labelMotion() { if (animBtn) animBtn.textContent = "animation: " + (motion ? "on" : "off"); }
+  labelMotion();
+  if (animBtn) animBtn.addEventListener("click", function () {
+    motion = !motion;
+    try { localStorage.setItem("animation", motion ? "on" : "off"); } catch (e) {}
+    labelMotion();
+    motionHooks.forEach(function (fn) { fn(); });
+  });
+
   // The top bar stays at the top; once the page scrolls it gets a backing so it stays readable.
   var bar = document.querySelector(".topbar");
   var menuBtn = document.getElementById("menu-btn");
@@ -107,37 +121,39 @@
   }
 
   // Page titles (the name on the overview, "Teaching." and "Research.") are typed out letter by letter,
-  // followed by a blinking cursor.
+  // followed by a blinking cursor. With animation off they are left as plain text.
   var typedEls = document.querySelectorAll(".typed");
   for (var te = 0; te < typedEls.length; te++) (function (nm) {
-    nm.setAttribute("aria-label", nm.textContent);
-    var chars = [];
-    (function split(el) {
-      Array.prototype.slice.call(el.childNodes).forEach(function (node) {
-        if (node.nodeType === 3) {
-          var frag = document.createDocumentFragment();
-          node.textContent.split("").forEach(function (ch) {
-            var sp = document.createElement("span");
-            sp.textContent = ch;
-            sp.setAttribute("aria-hidden", "true");
-            frag.appendChild(sp);
-            chars.push(sp);
-          });
-          el.replaceChild(frag, node);
-        } else if (node.nodeType === 1) {
-          split(node);
-        }
-      });
-    })(nm);
-    var cursor = document.createElement("span");
-    cursor.className = "cursor";
-    cursor.setAttribute("aria-hidden", "true");
-    var reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduceMotion) {
-      nm.appendChild(cursor);
-    } else {
+    var plain = nm.innerHTML, timer = null;
+    var stop = function () {
+      clearTimeout(timer);
+      nm.innerHTML = plain;
+      nm.removeAttribute("aria-label");
+    };
+    var start = function () {
+      nm.setAttribute("aria-label", nm.textContent);
+      var chars = [];
+      (function split(el) {
+        Array.prototype.slice.call(el.childNodes).forEach(function (node) {
+          if (node.nodeType === 3) {
+            var frag = document.createDocumentFragment();
+            node.textContent.split("").forEach(function (ch) {
+              var sp = document.createElement("span");
+              sp.textContent = ch;
+              sp.setAttribute("aria-hidden", "true");
+              frag.appendChild(sp);
+              chars.push(sp);
+            });
+            el.replaceChild(frag, node);
+          } else if (node.nodeType === 1) {
+            split(node);
+          }
+        });
+      })(nm);
+      var cursor = document.createElement("span");
+      cursor.className = "cursor typing";
+      cursor.setAttribute("aria-hidden", "true");
       chars.forEach(function (c) { c.classList.add("ch-hide"); });
-      cursor.classList.add("typing");
       nm.insertBefore(cursor, nm.firstChild);
       var k = 0;
       var typeNext = function () {
@@ -147,17 +163,21 @@
         // Put the cursor right after the letter just typed (inside the dot's span for the final ".").
         c.parentNode.insertBefore(cursor, c.nextSibling);
         if (k === chars.length) nm.appendChild(cursor);
-        setTimeout(typeNext, 90 + Math.random() * 90);
+        timer = setTimeout(typeNext, 90 + Math.random() * 90);
       };
-      setTimeout(typeNext, 450);
-    }
+      timer = setTimeout(typeNext, 450);
+    };
+    if (motion) start();
+    motionHooks.push(function () { if (motion) start(); else stop(); });
   })(typedEls[te]);
 
 
   // Student quotes in the teaching card are typed out one at a time with a cursor, then held:
   // 3 seconds for short quotes, 5 for long ones (over 100 characters). Hovering or focusing pauses
   // the cycle; the arrows and dots jump to a quote and hold it for at least 12 seconds.
-  // With reduced motion, quotes appear whole and only change when the arrows or dots are used.
+  // With animation off, quotes appear whole with no cursor and still take turns, each staying for as long
+  // as it would have with the typing. If the visitor's device asks for reduced motion, they then only
+  // change when the arrows or dots are used.
   var rot = document.querySelector(".quotes-rot");
   if (rot) {
     var figs = rot.querySelectorAll(".quote"), qdots = rot.querySelectorAll(".qdot");
@@ -197,10 +217,11 @@
       // The orange marker slides to the current segment (see .qdots::after).
       if (qbar) qbar.style.setProperty("--qi", qi);
       var d = data[qi];
-      if (still2) {
+      if (!motion) {
         d.chars.forEach(function (c) { c.classList.remove("ch-hide"); });
-        d.vis.appendChild(qcur);
+        if (qcur.parentNode) qcur.parentNode.removeChild(qcur);
         d.cap.classList.remove("cap-hide");
+        if (!still2) timer = setTimeout(advance, d.len * 29 + hold(qi));
         return;
       }
       d.chars.forEach(function (c) { c.classList.add("ch-hide"); });
@@ -242,6 +263,7 @@
     rot.addEventListener("focusin", function () { paused = true; });
     rot.addEventListener("focusout", function () { paused = false; });
     type(0);
+    motionHooks.push(function () { type(qi); });
   }
 
   // Videos show a thumbnail until pressed, then swap in a privacy-enhanced YouTube player.
@@ -368,8 +390,8 @@
 
   // Pixel field background: twinkling pixels that drift, part around the mouse and ripple out from clicks.
   // Ported from the tinyllm page; the colour follows the current theme's accent.
+  // With animation off, one still frame is drawn and nothing reacts to the mouse or clicks.
   (function () {
-    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var cv = document.createElement("canvas");
     cv.className = "pixel-field";
     cv.setAttribute("aria-hidden", "true");
@@ -383,18 +405,19 @@
       LEVELS = [0.06, 0.13, 0.24, 0.45, 0.8].map(function (a) { return "rgba(" + rgb + "," + a + ")"; });
     }
     recolor();
-    new MutationObserver(function () { recolor(); if (still) draw(0); })
+    new MutationObserver(function () { recolor(); if (!motion) draw(lastDraw); })
       .observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 
     var CELL = 12, SQ = 9, HOVER_R = 110, COLUMN = 1040;
     var cols = 0, rows = 0, W = 0, H = 0, seed = [], mask = [];
-    var mouse = null, sm = { x: 0, y: 0, h: 0 }, ripples = [], lastDraw = 0;
+    var mouse = null, sm = { x: 0, y: 0, h: 0 }, ripples = [], lastDraw = 0, running = false;
 
     function resize() {
       var dpr = window.devicePixelRatio || 1;
       W = innerWidth; H = innerHeight;
       cv.width = W * dpr; cv.height = H * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var oldSeed = seed, oldCols = cols, oldRows = rows;
       cols = Math.ceil(W / CELL); rows = Math.ceil(H / CELL);
       // Denser in the side margins, sparse behind the content column.
       var half = Math.min(COLUMN, W - 40) / 2;
@@ -404,15 +427,18 @@
         // On phones the margins are tiny, so keep the field faint there.
         mask[c] = (0.15 + 0.85 * Math.pow(Math.min(1, Math.max(0, out)), 0.8)) * (W < 700 ? 0.4 : 1);
       }
-      for (var i = 0; i < cols * rows; i++) seed[i] = Math.random();
-      if (still) draw(0);
+      // Keep the pixels already on screen, so a still field doesn't reshuffle when a phone's address bar hides.
+      for (var r = 0; r < rows; r++) for (var k = 0; k < cols; k++) {
+        seed[r * cols + k] = r < oldRows && k < oldCols ? oldSeed[r * oldCols + k] : Math.random();
+      }
+      if (!motion) draw(lastDraw);
     }
 
     function draw(t) {
       ctx.clearRect(0, 0, W, H);
       var buckets = [[], [], [], [], []];
       // A few random pixels change every frame so the field keeps twinkling.
-      if (!still) for (var k = 0; k < cols * rows * 0.004; k++) seed[(Math.random() * cols * rows) | 0] = Math.random();
+      if (motion) for (var k = 0; k < cols * rows * 0.004; k++) seed[(Math.random() * cols * rows) | 0] = Math.random();
       for (var r = 0; r < rows; r++) {
         var y = r * CELL + CELL / 2;
         for (var c = 0; c < cols; c++) {
@@ -446,6 +472,7 @@
     }
 
     function loop(t) {
+      if (!motion) { running = false; return; }
       requestAnimationFrame(loop);
       if (t - lastDraw < 33) return; // about 30 frames a second is plenty
       var dt = t - lastDraw; lastDraw = t;
@@ -462,10 +489,15 @@
     }
 
     resize(); addEventListener("resize", resize);
-    if (still) return;
-    addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") mouse = { x: e.clientX, y: e.clientY }; });
+    addEventListener("pointermove", function (e) { if (motion && e.pointerType === "mouse") mouse = { x: e.clientX, y: e.clientY }; });
     document.addEventListener("mouseleave", function () { mouse = null; });
-    addEventListener("pointerdown", function (e) { ripples.push({ x: e.clientX, y: e.clientY, r: 0, a: 1 }); });
-    requestAnimationFrame(loop);
+    addEventListener("pointerdown", function (e) { if (motion) ripples.push({ x: e.clientX, y: e.clientY, r: 0, a: 1 }); });
+    var run = function () { if (motion && !running) { running = true; requestAnimationFrame(loop); } };
+    run();
+    motionHooks.push(function () {
+      if (motion) { run(); return; }
+      mouse = null; sm.h = 0; ripples = [];
+      draw(lastDraw);
+    });
   })();
 })();
