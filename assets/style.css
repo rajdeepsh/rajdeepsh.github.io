@@ -186,6 +186,7 @@ body { background: transparent; }
 .items .code { margin: 0; white-space: nowrap; }
 .wide-codes .items > li { grid-template-columns: 156px minmax(0, 1fr); }
 .items .title { color: var(--fg); }
+.items .gist { color: var(--mut); display: block; margin: 2px 0; }
 .items .meta { color: var(--mut); display: block; font-size: 13px; }
 .mi { display: inline-block; width: 13px; height: 13px; margin-right: 5px; vertical-align: -2px; color: var(--a2, var(--a1)); }
 .mods-h { display: block; color: var(--mut); font-size: 12px; margin: 8px 0 2px; }
